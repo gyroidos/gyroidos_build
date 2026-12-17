@@ -104,40 +104,23 @@ trap 'rm -rf "${OUT_CERTS_DIR}"' EXIT
 ##############################################
 ########## Software Signing PKI ##############
 
-bash "${CERTS_DIR}/ssig_pki_generator.sh" -k "${KEY_TYPE}"
+bash "${CERTS_DIR}/ssig_pki_generator.sh" -k "${KEY_TYPE}" -o "${OUT_CERTS_DIR}"
 if [[ "${DO_PLATFORM_KEYS}" == "y" ]]; then
-	bash "${CERTS_DIR}/sec_platform_keys.sh" -k "${KEY_TYPE}" --dbkey ssig_subca
-fi
-
-
-# copy generated test certificate and keys to out dir
-for i in cert key; do
-	mv "${CERTS_DIR}/"*."${i}" "${OUT_CERTS_DIR}"
-done
-
-if [[ "${DO_PLATFORM_KEYS}" == "y" ]]; then
-	for i in esl crt auth; do
-		mv "${CERTS_DIR}/"*."${i}" "${OUT_CERTS_DIR}"
-	done
+	bash "${CERTS_DIR}/sec_platform_keys.sh" -k "${KEY_TYPE}" --dbkey ssig_subca -o "${OUT_CERTS_DIR}"
 fi
 
 ##############################################
 ############### General PKI ##################
 
-bash "${CERTS_DIR}/gen_pki_generator.sh" -k "${KEY_TYPE}" -p "${SELF_DIR}/test_passwd_env.bash"
-bash "${CERTS_DIR}/gen_pki_backend_certs.sh" -k "${KEY_TYPE}" -p "${SELF_DIR}/test_passwd_env.bash"
-bash "${CERTS_DIR}/gen_ocsp_certs.sh" -k "${KEY_TYPE}" -p "${SELF_DIR}/test_passwd_env.bash"
-
-# copy generated test certificate and keys to out dir
-for i in cert key; do
-	mv "${CERTS_DIR}/"*."${i}" "${OUT_CERTS_DIR}"
-done
+bash "${CERTS_DIR}/gen_pki_generator.sh" -k "${KEY_TYPE}" -p "${SELF_DIR}/test_passwd_env.bash" -o "${OUT_CERTS_DIR}"
+bash "${CERTS_DIR}/gen_pki_backend_certs.sh" -k "${KEY_TYPE}" -p "${SELF_DIR}/test_passwd_env.bash" -o "${OUT_CERTS_DIR}"
+bash "${CERTS_DIR}/gen_ocsp_certs.sh" -k "${KEY_TYPE}" -p "${SELF_DIR}/test_passwd_env.bash" -o "${OUT_CERTS_DIR}"
 
 
 ##############################################
 # cleanup temporary pki files
 for i in txt old attr pem; do
-	rm "${CERTS_DIR}/"*."${i}"
+	rm "${OUT_CERTS_DIR}/"*."${i}"
 done
 
 derive_exports "${OUT_CERTS_DIR}"
