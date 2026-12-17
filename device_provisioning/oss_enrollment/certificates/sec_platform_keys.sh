@@ -24,12 +24,15 @@
 
 set -euo pipefail
 
+SELF_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
+OUT_DIR="${SELF_DIR}"
+
 # shellcheck disable=SC2329
 cleanup(){
   echo "Cleanup unnecessary files"
   for x in PK KEK DB; do
-	[[ -f "${x}.x509.csr" ]] && rm "${x}.x509.csr"
-	[[ -f "${x}.key" ]] && rm "${x}.key"
+	[[ -f "${OUT_DIR}/${x}.x509.csr" ]] && rm "${OUT_DIR}/${x}.x509.csr"
+	[[ -f "${OUT_DIR}/${x}.key" ]] && rm "${OUT_DIR}/${x}.key"
   done
 }
 
@@ -56,10 +59,14 @@ load_parameters(){
         ADDITIONAL_DB_KEY="$2"
       shift
       ;;
+      -o|--outdir)
+        OUT_DIR="$2"
+      shift
+      ;;
 
       *)
         echo "Invalid option specified (${key}), abort"
-        echo "Usage: $0 [(-k|--keytype) <signature_algorithm>] [(-dk|--dbkey) <key_name>]"
+        echo "Usage: $0 [(-k|--keytype) <signature_algorithm>] [(-dk|--dbkey) <key_name>] [(-o|--outdir) <dir>]"
         exit 1
       ;;
     esac
@@ -71,10 +78,9 @@ ADDITIONAL_DB_KEY="${ADDITIONAL_DB_KEY:-}"
 
 ### Start of logic ###
 load_parameters "$@"
-cd "$(dirname "$0")" || exit
 # shellcheck source=/dev/null
-source "../provisioning_lib.sh"
-echo "Function lib is: ../provisioning_lib.sh"
+source "${SELF_DIR}/../provisioning_lib.sh"
+echo "Function lib is: ${SELF_DIR}/../provisioning_lib.sh"
 set_newkey_args "${KEY_TYPE}"
 
 # GEN SELF SIGNED PLATFORM KEYS
