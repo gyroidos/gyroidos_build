@@ -149,6 +149,7 @@ do_sign_cms () {
 
 	openssl cms "${pkcs11_args_cms[@]}" "${pass_args[@]}" \
 		-sign \
+		-binary \
 		-outform PEM \
 		-md sha512 \
 		-signer "${cert_sources[0]}" \
