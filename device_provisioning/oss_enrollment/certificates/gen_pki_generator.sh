@@ -150,12 +150,12 @@ set_newkey_args "${KEY_TYPE}"
 ## Create CA mode ##
 # GEN ROOT CA CERT
 echo "Create self-signed general root CA certificate"
-openssl req -batch -x509 -config "${GEN_ROOTCA_CONFIG}" "${NEWKEY_ARGS_primary[@]}" -days "${DAYS_VALID}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -out "${GEN_ROOTCA_CERT}" -outform PEM
+openssl req -batch -x509 -config "${GEN_ROOTCA_CONFIG}" "${NEWKEY_ARGS_primary[@]}" -days "${DAYS_VALID}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -keyout "${GEN_ROOTCA_KEY}" -out "${GEN_ROOTCA_CERT}" -outform PEM
 error_check $? "Failed to create self signed general root CA certificate"
 
 # DEVICE SUB CA CERT
 echo "Create device sub CA CSR"
-openssl req -batch -config "${DEVICE_SUBCA_CONFIG}" "${NEWKEY_ARGS_secondary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -out "${DEVICE_SUBCA_CSR}" -outform PEM
+openssl req -batch -config "${DEVICE_SUBCA_CONFIG}" "${NEWKEY_ARGS_secondary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -keyout "${DEVICE_SUBCA_KEY}" -out "${DEVICE_SUBCA_CSR}" -outform PEM
 error_check $? "Failed to create device sub CA CSR"
 
 echo "Sign device sub CA CSR with general root CA"
@@ -172,7 +172,7 @@ cat "${GEN_ROOTCA_CERT}" >> "${DEVICE_SUBCA_CERT}"
 
 # USER SUB CA CERT
 echo "Create user sub CA CSR"
-openssl req -batch -config "${USER_SUBCA_CONFIG}" "${NEWKEY_ARGS_secondary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -out "${USER_SUBCA_CSR}" -outform PEM
+openssl req -batch -config "${USER_SUBCA_CONFIG}" "${NEWKEY_ARGS_secondary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -keyout "${USER_SUBCA_KEY}" -out "${USER_SUBCA_CSR}" -outform PEM
 error_check $? "Failed to create user sub CA CSR"
 
 echo "Sign user sub CA CSR with general root CA"

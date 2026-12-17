@@ -94,20 +94,20 @@ echo "$UUID"
 
 for x in PK KEK DB; do
   echo "generate secure boot key=${x}"
-  openssl req -new -x509 -sha256 "${NEWKEY_ARGS_primary[@]}" -subj "${SUBJ}CN=${x}/" -keyout "${x}.key" -out "${x}.crt" -days "${CERT_DAYS}" -nodes
-  cert-to-efi-sig-list -g "$UUID" "${x}.crt" "${x}.esl"
+  openssl req -new -x509 -sha256 "${NEWKEY_ARGS_primary[@]}" -subj "${SUBJ}CN=${x}/" -keyout "${OUT_DIR}/${x}.key" -out "${OUT_DIR}/${x}.crt" -days "${CERT_DAYS}" -nodes
+  cert-to-efi-sig-list -g "$UUID" "${OUT_DIR}/${x}.crt" "${OUT_DIR}/${x}.esl"
 done
 
-sign-efi-sig-list -t "$(date +'%Y-%m-%d %H:%M:%S')" -k PK.key -c PK.crt PK PK.esl PK.auth
-sign-efi-sig-list -t "$(date +'%Y-%m-%d %H:%M:%S')" -k PK.key -c PK.crt KEK KEK.esl KEK.auth
-sign-efi-sig-list -t "$(date +'%Y-%m-%d %H:%M:%S')" -k KEK.key -c KEK.crt db DB.esl DB.auth
+sign-efi-sig-list -t "$(date +'%Y-%m-%d %H:%M:%S')" -k "${OUT_DIR}/PK.key" -c "${OUT_DIR}/PK.crt" PK "${OUT_DIR}/PK.esl" "${OUT_DIR}/PK.auth"
+sign-efi-sig-list -t "$(date +'%Y-%m-%d %H:%M:%S')" -k "${OUT_DIR}/PK.key" -c "${OUT_DIR}/PK.crt" KEK "${OUT_DIR}/KEK.esl" "${OUT_DIR}/KEK.auth"
+sign-efi-sig-list -t "$(date +'%Y-%m-%d %H:%M:%S')" -k "${OUT_DIR}/KEK.key" -c "${OUT_DIR}/KEK.crt" db "${OUT_DIR}/DB.esl" "${OUT_DIR}/DB.auth"
 
 
 echo "adding ${ADDITIONAL_DB_KEY} to DB"
-cert-to-efi-sig-list -g "$(cat /proc/sys/kernel/random/uuid)" "${ADDITIONAL_DB_KEY}.cert" "${ADDITIONAL_DB_KEY}.esl"
+cert-to-efi-sig-list -g "$(cat /proc/sys/kernel/random/uuid)" "${OUT_DIR}/${ADDITIONAL_DB_KEY}.cert" "${OUT_DIR}/${ADDITIONAL_DB_KEY}.esl"
 
-mv DB.esl _DB.esl
-cat _DB.esl "${ADDITIONAL_DB_KEY}.esl" > DB.esl
+mv "${OUT_DIR}/DB.esl" "${OUT_DIR}/_DB.esl"
+cat "${OUT_DIR}/_DB.esl" "${OUT_DIR}/${ADDITIONAL_DB_KEY}.esl" > "${OUT_DIR}/DB.esl"
 
 echo "secure boot keys successfully created"
 #echo "Cleanup temporary files"

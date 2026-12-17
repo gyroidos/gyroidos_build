@@ -119,7 +119,7 @@ set_newkey_args "${KEY_TYPE}"
 
 # BACKEND CERT
 echo "Create Backend CSR"
-openssl req -batch -config "${OCSP_SERVER_CONFIG}" "${NEWKEY_ARGS_secondary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -out "${OCSP_SERVER_CSR}" -outform PEM -nodes
+openssl req -batch -config "${OCSP_SERVER_CONFIG}" "${NEWKEY_ARGS_secondary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -keyout "${OCSP_SERVER_KEY}" -out "${OCSP_SERVER_CSR}" -outform PEM -nodes
 error_check $? "Failed to create OCSP Server CSR"
 
 echo "Sign OCSP Server CSR with backend sub CA certificate"

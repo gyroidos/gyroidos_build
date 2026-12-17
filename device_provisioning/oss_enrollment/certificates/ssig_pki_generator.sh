@@ -133,12 +133,12 @@ set_newkey_args "${KEY_TYPE}"
 
 # SSIG ROOT CA CERT
 echo "Create self-signed ssig root CA certificate"
-openssl req -batch -x509 -config "${SSIG_ROOTCA_CONFIG}" "${NEWKEY_ARGS_primary[@]}" -days "${DAYS_VALID}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -out "${SSIG_ROOTCA_CERT}" -outform PEM
+openssl req -batch -x509 -config "${SSIG_ROOTCA_CONFIG}" "${NEWKEY_ARGS_primary[@]}" -days "${DAYS_VALID}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -keyout "${SSIG_ROOTCA_KEY}" -out "${SSIG_ROOTCA_CERT}" -outform PEM
 error_check $? "Failed to create self signed ssig root CA certificate"
 
 # SSIG SUB CA (kernel) CERT
 echo "Create ssig sub CA (kernel) CSR"
-openssl req -batch -config "${SSIG_SUBCA_CONFIG}" "${NEWKEY_ARGS_primary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -out "${SSIG_SUBCA_CSR}" -outform PEM
+openssl req -batch -config "${SSIG_SUBCA_CONFIG}" "${NEWKEY_ARGS_primary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -keyout "${SSIG_SUBCA_KEY}" -out "${SSIG_SUBCA_CSR}" -outform PEM
 error_check $? "Failed to create ssig sub CA CSR"
 
 echo "Sign ssig sub CA CSR with ssig root CA"
@@ -155,7 +155,7 @@ cat "${SSIG_ROOTCA_CERT}" >> "${SSIG_SUBCA_CERT}"
 
 # SSIG SUB CA (CML) CERT
 echo "Create ssig sub CA (CML) CSR"
-openssl req -batch -config "${SSIG_SUBCA_CML_CONFIG}" "${NEWKEY_ARGS_secondary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -out "${SSIG_SUBCA_CML_CSR}" -outform PEM
+openssl req -batch -config "${SSIG_SUBCA_CML_CONFIG}" "${NEWKEY_ARGS_secondary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -keyout "${SSIG_SUBCA_CML_KEY}" -out "${SSIG_SUBCA_CML_CSR}" -outform PEM
 error_check $? "Failed to create ssig sub CA (CML) CSR"
 
 echo "Sign ssig sub CA (CML) CSR with ssig root CA"
@@ -170,7 +170,7 @@ error_check $? "Failed to verify newly signed ssig sub CA (CML) certificate"
 
 # SSIG CERT (kernel)
 echo "Create software signing CSR"
-openssl req -batch -config "${SSIG_CONFIG}" "${NEWKEY_ARGS_primary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -out "${SSIG_CSR}" -outform PEM
+openssl req -batch -config "${SSIG_CONFIG}" "${NEWKEY_ARGS_primary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -keyout "${SSIG_KEY}" -out "${SSIG_CSR}" -outform PEM
 error_check $? "Failed to create software signing CSR"
 
 echo "Sign software signing CSR with ssig sub CA certificate"
@@ -188,7 +188,7 @@ cat "${SSIG_SUBCA_CERT}" >> "${SSIG_CERT}"
 
 # SSIG CERT (CML)
 echo "Create software signing (CML) CSR"
-openssl req -batch -config "${SSIG_CML_CONFIG}" "${NEWKEY_ARGS_secondary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -out "${SSIG_CML_CSR}" -outform PEM
+openssl req -batch -config "${SSIG_CML_CONFIG}" "${NEWKEY_ARGS_secondary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -keyout "${SSIG_CML_KEY}" -out "${SSIG_CML_CSR}" -outform PEM
 error_check $? "Failed to create software signing (CML) CSR"
 
 echo "Sign software signing CSR with ssig sub CA (CML) certificate"

@@ -130,7 +130,7 @@ set_newkey_args "${KEY_TYPE}"
 
 # BACKEND SUB CA CERT
 echo "Create backend sub CA CSR"
-openssl req -batch -config "${BACKEND_SUBCA_CONFIG}" "${NEWKEY_ARGS_secondary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -out "${BACKEND_SUBCA_CSR}" -outform PEM
+openssl req -batch -config "${BACKEND_SUBCA_CONFIG}" "${NEWKEY_ARGS_secondary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -keyout "${BACKEND_SUBCA_KEY}" -out "${BACKEND_SUBCA_CSR}" -outform PEM
 error_check $? "Failed to create backend sub CA CSR"
 
 echo "Sign backend sub CA CSR with general root CA"
@@ -146,7 +146,7 @@ cat "${GEN_ROOTCA_CERT}" >> "${BACKEND_SUBCA_CERT}"
 
 # BACKEND CERT
 echo "Create Backend CSR"
-openssl req -batch -config "${BACKEND_CONFIG}" "${NEWKEY_ARGS_secondary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -out "${BACKEND_CSR}" -outform PEM -nodes
+openssl req -batch -config "${BACKEND_CONFIG}" "${NEWKEY_ARGS_secondary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -keyout "${BACKEND_KEY}" -out "${BACKEND_CSR}" -outform PEM -nodes
 error_check $? "Failed to create Backend CSR"
 
 echo "Sign Backend CSR with backend sub CA certificate"
