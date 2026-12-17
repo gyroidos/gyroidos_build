@@ -44,20 +44,5 @@ else
 fi
 echo "Using key type ${KEY_TYPE}"
 
-SELF_DIR=$(pwd)
-WORKDIR="${SELF_DIR}/.device_provisioning"
-
-if [[ -d "${WORKDIR}" ]]; then
-    echo "Error: ${WORKDIR} already exists!" >&2
-    exit 1
-fi
-
-# make temporary copy of device_provisioning inside SELF_DIR
-mkdir -p "${WORKDIR}"
-cp -r "${SCRIPTS_DIR}/device_provisioning/"* "${WORKDIR}"
-
 # generate certificates
-bash "${WORKDIR}/gen_dev_certs.sh" "${1}" "${KEY_TYPE}"
-
-# remove temporary device_provisioning
-rm -r "${WORKDIR}"
+bash "${SCRIPTS_DIR}/device_provisioning/gen_dev_certs.sh" "${1}" "${KEY_TYPE}"
