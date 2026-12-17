@@ -1,5 +1,6 @@
 HOME            = .
 RANDFILE        = $ENV::HOME/.rnd
+PKI_DIR         = .
 
 ####################################################################
 [ ca ]
@@ -16,7 +17,7 @@ x509_extensions = ca_extensions     # The extensions to add to the cert
 email_in_dn = no            # Don't concat the email in the DN
 copy_extensions = copy          # Required to copy SANs from CSR to cert
 
-base_dir    = .
+base_dir    = $ENV::PKI_DIR
 certificate = $base_dir/gen_rootca.cert  # The CA certifcate
 private_key = $base_dir/gen_rootca.key   # The CA private key
 new_certs_dir   = $base_dir     # Location for new certs after signing

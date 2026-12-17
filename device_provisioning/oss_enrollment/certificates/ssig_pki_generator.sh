@@ -29,6 +29,8 @@
 set -euo pipefail
 
 CONFIG_FILE="ssig_pki_generator.conf"
+SELF_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
+OUT_DIR="${SELF_DIR}"
 
 # cleanup function for temp files
 cleanup(){
@@ -37,7 +39,7 @@ cleanup(){
   [[ -f "${SSIG_SUBCA_CML_CSR}" ]] && rm "${SSIG_SUBCA_CML_CSR}"
   [[ -f "${SSIG_CSR}" ]] && rm "${SSIG_CSR}"
   [[ -f "${SSIG_CML_CSR}" ]] && rm "${SSIG_CML_CSR}"
-  for x in *.pem; do rm "$x"; done
+  for x in "${OUT_DIR}"/*.pem; do rm "$x"; done
 }
 
 # check for clean directory and existence of req files
@@ -72,9 +74,9 @@ load_parameters(){
   echo "Processing command line arguments"
   if [ $# -eq 0 ]; then
     echo "No options specified. Looking for config in script's folder"
-  elif [ $# -gt 6 ]; then
-    echo "Too many arguments specified: $# (expected up to 3 option)"
-    echo "Usage: $0 [(-k|--keytype) <signature_algorithm>] [(-c|--config) <config_file>] [(-p|--pass) <envfile>]"
+  elif [ $# -gt 8 ]; then
+    echo "Too many arguments specified: $# (expected up to 4 options)"
+    echo "Usage: $0 [(-k|--keytype) <signature_algorithm>] [(-c|--config) <config_file>] [(-o|--outdir) <dir>] [(-p|--pass) <envfile>]"
     exit 1
   fi
 
@@ -84,6 +86,10 @@ load_parameters(){
     case "$key" in
       -k|--keytype)
         KEY_TYPE="$2"
+      shift
+      ;;
+      -o|--outdir)
+        OUT_DIR="$2"
       shift
       ;;
       -c|--config)
@@ -100,7 +106,7 @@ load_parameters(){
 
       *)
         echo "Invalid option specified (${key}), abort"
-        echo "Usage: $0 [(-k|--keytype) <signature_algorithm>] [(-c|--config) <config_file>] [(-p|--pass) <envfile>]"
+        echo "Usage: $0 [(-k|--keytype) <signature_algorithm>] [(-c|--config) <config_file>] [(-o|--outdir) <dir>] [(-p|--pass) <envfile>]"
         exit 1
       ;;
     esac
@@ -113,7 +119,8 @@ PASS_OUT=(-nodes)
 
 ### Start of logic ###
 load_parameters "$@"
-cd "$(dirname "$0")" || exit
+export PKI_DIR="${OUT_DIR}"
+[[ "${CONFIG_FILE}" == /* ]] || CONFIG_FILE="${SELF_DIR}/${CONFIG_FILE}"
 # load config parameters and helper functions
 # shellcheck source=/dev/null
 source "${CONFIG_FILE}"
@@ -126,12 +133,12 @@ set_newkey_args "${KEY_TYPE}"
 
 # SSIG ROOT CA CERT
 echo "Create self-signed ssig root CA certificate"
-openssl req -batch -x509 -config "${SSIG_ROOTCA_CONFIG}" "${NEWKEY_ARGS_primary[@]}" -days "${DAYS_VALID}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -out "${SSIG_ROOTCA_CERT}" -outform PEM
+openssl req -batch -x509 -config "${SSIG_ROOTCA_CONFIG}" "${NEWKEY_ARGS_primary[@]}" -days "${DAYS_VALID}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -keyout "${SSIG_ROOTCA_KEY}" -out "${SSIG_ROOTCA_CERT}" -outform PEM
 error_check $? "Failed to create self signed ssig root CA certificate"
 
 # SSIG SUB CA (kernel) CERT
 echo "Create ssig sub CA (kernel) CSR"
-openssl req -batch -config "${SSIG_SUBCA_CONFIG}" "${NEWKEY_ARGS_primary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -out "${SSIG_SUBCA_CSR}" -outform PEM
+openssl req -batch -config "${SSIG_SUBCA_CONFIG}" "${NEWKEY_ARGS_primary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -keyout "${SSIG_SUBCA_KEY}" -out "${SSIG_SUBCA_CSR}" -outform PEM
 error_check $? "Failed to create ssig sub CA CSR"
 
 echo "Sign ssig sub CA CSR with ssig root CA"
@@ -148,7 +155,7 @@ cat "${SSIG_ROOTCA_CERT}" >> "${SSIG_SUBCA_CERT}"
 
 # SSIG SUB CA (CML) CERT
 echo "Create ssig sub CA (CML) CSR"
-openssl req -batch -config "${SSIG_SUBCA_CML_CONFIG}" "${NEWKEY_ARGS_secondary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -out "${SSIG_SUBCA_CML_CSR}" -outform PEM
+openssl req -batch -config "${SSIG_SUBCA_CML_CONFIG}" "${NEWKEY_ARGS_secondary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -keyout "${SSIG_SUBCA_CML_KEY}" -out "${SSIG_SUBCA_CML_CSR}" -outform PEM
 error_check $? "Failed to create ssig sub CA (CML) CSR"
 
 echo "Sign ssig sub CA (CML) CSR with ssig root CA"
@@ -163,7 +170,7 @@ error_check $? "Failed to verify newly signed ssig sub CA (CML) certificate"
 
 # SSIG CERT (kernel)
 echo "Create software signing CSR"
-openssl req -batch -config "${SSIG_CONFIG}" "${NEWKEY_ARGS_primary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -out "${SSIG_CSR}" -outform PEM
+openssl req -batch -config "${SSIG_CONFIG}" "${NEWKEY_ARGS_primary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -keyout "${SSIG_KEY}" -out "${SSIG_CSR}" -outform PEM
 error_check $? "Failed to create software signing CSR"
 
 echo "Sign software signing CSR with ssig sub CA certificate"
@@ -181,7 +188,7 @@ cat "${SSIG_SUBCA_CERT}" >> "${SSIG_CERT}"
 
 # SSIG CERT (CML)
 echo "Create software signing (CML) CSR"
-openssl req -batch -config "${SSIG_CML_CONFIG}" "${NEWKEY_ARGS_secondary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -out "${SSIG_CML_CSR}" -outform PEM
+openssl req -batch -config "${SSIG_CML_CONFIG}" "${NEWKEY_ARGS_secondary[@]}" "${PASS_IN[@]}" "${PASS_OUT[@]}" -keyout "${SSIG_CML_KEY}" -out "${SSIG_CML_CSR}" -outform PEM
 error_check $? "Failed to create software signing (CML) CSR"
 
 echo "Sign software signing CSR with ssig sub CA (CML) certificate"

@@ -275,24 +275,21 @@ init_wdir() {
 build_guestos () {
     local ROOTFS_OUT="${WORKDIR}/rootfs"
     local PROTO_FILE_DIR="${WORKDIR}"
-    local TMP_SCRIPTS_DIR="${WORKDIR}/.cml-tools"
 
     local OSTMPL="${WORKDIR}/conf/${IMAGENAME}os.conf"
     local ROOTFS_TARBALL="${ROOTFS_OUT}/${IMAGENAME}os.tar"
     local DEPLOY_DIR_IMAGE="${WORKDIR}/out"
 
-    # Work on a writable copy of the cml-tools dir, as the protobuf python
-    # bindings are generated into its config_creator subdirectory.
-    cp -r "${SCRIPTS_DIR}" "${TMP_SCRIPTS_DIR}"
-
-    local ENROLLMENT_DIR="${TMP_SCRIPTS_DIR}/device_provisioning/oss_enrollment"
+    local ENROLLMENT_DIR="${SCRIPTS_DIR}/device_provisioning/oss_enrollment"
     local GUESTOS_OUT="${DEPLOY_DIR_IMAGE}/gyroidos-guests"
     local GUESTOS_DIR="${GUESTOS_OUT}/${IMAGENAME}os-${GYROIDOS_VERSION}"
 
     mkdir -p "${DEPLOY_DIR_IMAGE}"
     mkdir -p "${PROTO_FILE_DIR}"
 
-    protoc "--python_out=${ENROLLMENT_DIR}/config_creator" \
+    local PB_DIR
+    PB_DIR=$(mktemp -d)
+    protoc "--python_out=${PB_DIR}" \
         "-I${PROTO_FILE_DIR}" "${PROTO_FILE_DIR}/guestos.proto"
 
     mkdir -p "${GUESTOS_DIR}"
@@ -317,18 +314,19 @@ build_guestos () {
                 cut -d ":" -f2 | \
                 tr -d '[:space:]')
 
+    PYTHONPATH="${PB_DIR}${PYTHONPATH:+:${PYTHONPATH}}" \
     python3 "${ENROLLMENT_DIR}/config_creator/guestos_config_creator.py" \
         -b "${OSTMPL}" -v "${GYROIDOS_VERSION}" \
         -c "${GUESTOS_OUT}/${IMAGENAME}os-${GYROIDOS_VERSION}.conf" \
         -i "${GUESTOS_DIR}/" -n "${IMAGENAME}os" \
         -d "${root_hash}"
 
+    rm -r "${PB_DIR}"
+
     cml_sign_config ${CMS:+--cms} \
         --config "${GUESTOS_OUT}/${IMAGENAME}os-${GYROIDOS_VERSION}.conf" \
         --key "${CERT_DIR}/ssig_cml.key" \
         --cert "${CERT_DIR}/ssig_cml.cert"
-
-    rm -r "${TMP_SCRIPTS_DIR}"
 }
 
 ## sign a guestos
